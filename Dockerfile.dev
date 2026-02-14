@@ -1,0 +1,16 @@
+# Dockerfile.dev
+FROM node:18-alpine AS development
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY prisma ./prisma/
+
+RUN npm ci
+RUN npx prisma generate
+
+COPY . .
+
+EXPOSE 4000
+
+CMD ["npm", "run", "dev"]

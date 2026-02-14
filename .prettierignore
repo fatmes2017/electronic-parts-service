@@ -1,0 +1,8 @@
+# .prettierignore
+node_modules
+dist
+coverage
+prisma/migrations
+*.log
+.env
+.DS_Store

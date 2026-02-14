@@ -1,0 +1,164 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// مدل User را اضافه کنید
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  username      String    @unique
+  password      String
+  role          UserRole  @default(VIEWER)
+  permissions   String[]
+  isActive      Boolean   @default(true)
+  lastLogin     DateTime?
+  loginAttempts Int       @default(0)
+  lockUntil     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // روابط اختیاری
+  parts         Part[]    @relation("UserParts")
+  movements     InventoryMovement[]
+
+  @@index([email])
+  @@index([username])
+  @@index([role])
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  ENGINEER
+  VIEWER
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  parentId    String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent      Category?  @relation("CategoryToCategory", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryToCategory")
+  parts       Part[]
+
+  @@index([name])
+  @@index([parentId])
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  contactPerson String?
+  email         String   @unique
+  phone         String?
+  address       String?
+  website       String?
+  rating        Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  parts Part[]
+
+  @@index([name])
+  @@index([rating])
+}
+
+model Part {
+  id                   String   @id @default(cuid())
+  partNumber           String
+  manufacturer         String
+  description          String   @db.Text
+  categoryId           String
+  specifications       Json     @default("{}")
+  datasheet            String?
+  imageUrl             String?
+  minimumOrderQuantity Int      @default(1)
+  price                Float
+  currency             String   @default("IRR")
+  inStock              Boolean  @default(false)
+  stockQuantity        Int      @default(0)
+  location             String?
+  supplierId           String
+  createdById          String?
+  updatedById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  category    Category    @relation(fields: [categoryId], references: [id])
+  supplier    Supplier    @relation(fields: [supplierId], references: [id])
+  createdBy   User?       @relation("UserCreatedParts", fields: [createdById], references: [id])
+  updatedBy   User?       @relation("UserUpdatedParts", fields: [updatedById], references: [id])
+  movements   InventoryMovement[]
+
+  @@unique([partNumber, supplierId])
+  @@index([manufacturer])
+  @@index([categoryId])
+  @@index([supplierId])
+  @@index([inStock])
+  @@index([price])
+  @@index([createdById])
+  @@index([updatedById])
+}
+
+model InventoryMovement {
+  id          String   @id @default(cuid())
+  partId      String
+  oldQuantity Int
+  newQuantity Int
+  change      Int
+  reason      String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  part      Part  @relation(fields: [partId], references: [id])
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([partId])
+  @@index([createdAt])
+  @@index([createdById])
+}
+
+model Webhook {
+  id         String   @id @default(cuid())
+  url        String
+  secret     String?
+  events     String[]
+  isActive   Boolean  @default(true)
+  retryCount Int      @default(3)
+  timeout    Int      @default(5000)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model Backup {
+  id        String   @id
+  type      String
+  status    String
+  size      Int?
+  location  String?
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  ENGINEER
+  VIEWER
+}
